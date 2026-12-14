@@ -271,6 +271,7 @@ public class IntegrationOpenComputers {
                 Driver.add(new DriverGregTechCircuitConfigurableMachine());
                 Driver.add(new DriverBatteryBuffer());
                 Driver.add(new DriverParametrized());
+                Driver.add(new DriverPurificationUnit());
             }
             if (compat.isCompatEnabled(Compat.GregTech_DigitalChests)) {
                 Driver.add(new DriverDigitalChest());
