@@ -1,10 +1,10 @@
 package pl.asie.computronics.integration.gregtech.gregtech5;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -26,9 +26,10 @@ public class DriverDeviceInformation extends DriverSidedTileEntity {
 
         @Callback(doc = "function():table; Returns sensor information about this block", direct = false)
         public Object[] getSensorInformation(Context c, Arguments a) {
-            List<String> info = new ArrayList<>(Arrays.asList(tile.getInfoData()));
+            List<IChatComponent> info = new ArrayList<>();
+            tile.getInfoData(info);
             tile.getExtraInfoData(info);
-            return new Object[] { info.toArray(new String[0]) };
+            return new Object[] { IGregTechDeviceInformation.toPlainText(info).toArray(new String[0]) };
         }
     }
 
