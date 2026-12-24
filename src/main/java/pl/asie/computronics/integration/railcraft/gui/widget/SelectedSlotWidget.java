@@ -13,7 +13,7 @@ public class SelectedSlotWidget extends Widget {
 
     private TileTicketMachine tile;
     private int slot;
-    private boolean maintenanceMode;
+    public boolean maintenanceMode;
 
     public SelectedSlotWidget(SlotSelectionWidget parent, int slot, TileTicketMachine tile, int x, int y, int u, int v,
             int w, int h, boolean maintenanceMode) {

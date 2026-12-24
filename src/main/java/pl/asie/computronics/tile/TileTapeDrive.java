@@ -191,7 +191,7 @@ public class TileTapeDrive extends TileEntityPeripheralBase implements IInventor
 
     // GUI/State
 
-    protected void sendState() {
+    public void sendState() {
         if (worldObj.isRemote) {
             return;
         }
@@ -325,12 +325,6 @@ public class TileTapeDrive extends TileEntityPeripheralBase implements IInventor
     @Override
     public boolean canUpdate() {
         return true;
-    }
-
-    @Override
-    public void openInventory() {
-        super.openInventory();
-        sendState();
     }
 
     @Override
