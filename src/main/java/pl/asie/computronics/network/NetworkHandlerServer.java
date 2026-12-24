@@ -3,10 +3,12 @@ package pl.asie.computronics.network;
 import java.io.IOException;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.network.INetHandler;
-import net.minecraft.tileentity.TileEntity;
 
 import pl.asie.computronics.Computronics;
+import pl.asie.computronics.gui.container.ContainerTapeReader;
+import pl.asie.computronics.item.ItemPortableTapeDrive;
 import pl.asie.computronics.reference.Mods;
 import pl.asie.computronics.tape.PortableDriveManager;
 import pl.asie.computronics.tape.PortableTapeDrive;
@@ -25,10 +27,10 @@ public class NetworkHandlerServer extends MessageHandlerBase {
         }
         switch (type) {
             case TAPE_GUI_STATE: {
-                TileEntity entity = packet.readTileEntityServer();
                 State state = State.VALUES[packet.readUnsignedByte()];
-                if (entity instanceof TileTapeDrive) {
-                    TileTapeDrive tile = (TileTapeDrive) entity;
+                if (player.openContainer instanceof ContainerTapeReader container && container.canInteractWith(player)
+                        && container.getEntity() instanceof TileTapeDrive tile
+                        && tile.getWorldObj() == player.worldObj) {
                     tile.switchState(state);
                 }
             }
@@ -41,14 +43,15 @@ public class NetworkHandlerServer extends MessageHandlerBase {
                 break;
             case TICKET_PRINT: {
                 if (Mods.isLoaded(Mods.Railcraft)) {
-                    Computronics.railcraft.printTicket(packet, player, true);
+                    Computronics.railcraft.printTicket(player);
                 }
             }
                 break;
             case PORTABLE_TAPE_STATE: {
-                PortableTapeDrive tapeDrive = PortableDriveManager.INSTANCE.getTapeDrive(packet.readString(), false);
+                String id = packet.readString();
+                PortableTapeDrive tapeDrive = PortableDriveManager.INSTANCE.getTapeDrive(id, false);
                 State state = State.VALUES[packet.readUnsignedByte()];
-                if (tapeDrive != null) {
+                if (tapeDrive != null && isCarrying(player, id)) {
                     tapeDrive.switchState(state);
                 }
             }
@@ -56,5 +59,16 @@ public class NetworkHandlerServer extends MessageHandlerBase {
             default:
                 break;
         }
+    }
+
+    private static boolean isCarrying(EntityPlayer player, String id) {
+        for (ItemStack stack : player.inventory.mainInventory) {
+            if (stack != null && stack.getItem() instanceof ItemPortableTapeDrive
+                    && stack.hasTagCompound()
+                    && id.equals(stack.getTagCompound().getString("tid"))) {
+                return true;
+            }
+        }
+        return false;
     }
 }

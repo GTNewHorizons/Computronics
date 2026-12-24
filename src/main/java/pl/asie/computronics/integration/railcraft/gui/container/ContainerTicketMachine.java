@@ -88,6 +88,28 @@ public class ContainerTicketMachine extends RailcraftContainer {
         return true;
     }
 
+    public boolean isInReach(EntityPlayer player) {
+        return tile.getWorldObj() == player.worldObj && !tile.isInvalid()
+                && player.getDistanceSq(tile.xCoord + 0.5, tile.yCoord + 0.5, tile.zCoord + 0.5) <= 64;
+    }
+
+    // The same rules as the widgets have on the client
+    public void onClientSync(boolean locked, int selectedSlot) {
+        if (maintenanceMode()) {
+            if (canLock) {
+                tile.setLocked(locked);
+            }
+        } else if (!tile.isSelectionLocked()) {
+            tile.setSelectedSlot(selectedSlot);
+        }
+    }
+
+    public void onClientPrint() {
+        if (!tile.isPrintLocked()) {
+            tile.printTicket();
+        }
+    }
+
     @Override
     public ItemStack slotClick(int slotNum, int mouseButton, int modifier, EntityPlayer player) {
         if (!maintenanceMode()) {
