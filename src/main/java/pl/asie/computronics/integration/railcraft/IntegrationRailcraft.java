@@ -26,6 +26,7 @@ import pl.asie.computronics.integration.railcraft.block.BlockLocomotiveRelay;
 import pl.asie.computronics.integration.railcraft.block.BlockTicketMachine;
 import pl.asie.computronics.integration.railcraft.client.SignalBoxRenderer;
 import pl.asie.computronics.integration.railcraft.gui.GuiProviderTicketMachine;
+import pl.asie.computronics.integration.railcraft.gui.container.ContainerTicketMachine;
 import pl.asie.computronics.integration.railcraft.item.ItemBlockSignalBox;
 import pl.asie.computronics.integration.railcraft.item.ItemRelaySensor;
 import pl.asie.computronics.integration.railcraft.tile.TileDigitalControllerBox;
@@ -104,23 +105,30 @@ public class IntegrationRailcraft {
 
     @Optional.Method(modid = Mods.Railcraft)
     public void onMessageRailcraft(Packet packet, EntityPlayer player, boolean isServer) throws IOException {
-        TileEntity entity = isServer ? packet.readTileEntityServer() : packet.readTileEntity();
+        if (isServer) {
+            boolean locked = packet.readByte() == 1;
+            int selectedSlot = packet.readByte();
+            if (player.openContainer instanceof ContainerTicketMachine container && container.isInReach(player)) {
+                container.onClientSync(locked, selectedSlot);
+            }
+            return;
+        }
+        TileEntity entity = packet.readTileEntity();
         if (entity instanceof TileTicketMachine) {
             TileTicketMachine machine = (TileTicketMachine) entity;
             int i = packet.readInt();
-            machine.setLocked((i & 1) == 1, isServer);
-            machine.setSelectionLocked(((i >> 1) & 1) == 1, isServer);
-            machine.setPrintLocked((((i >> 2) & 1) == 1), isServer);
-            machine.setActive((((i >> 3) & 1) == 1), isServer);
-            machine.setSelectedSlot(packet.readInt(), isServer);
+            machine.setLocked((i & 1) == 1, false);
+            machine.setSelectionLocked(((i >> 1) & 1) == 1, false);
+            machine.setPrintLocked((((i >> 2) & 1) == 1), false);
+            machine.setActive((((i >> 3) & 1) == 1), false);
+            machine.setSelectedSlot(packet.readInt(), false);
         }
     }
 
     @Optional.Method(modid = Mods.Railcraft)
-    public void printTicket(Packet packet, EntityPlayer player, boolean isServer) throws IOException {
-        TileEntity entity = isServer ? packet.readTileEntityServer() : packet.readTileEntity();
-        if (entity instanceof TileTicketMachine) {
-            ((TileTicketMachine) entity).printTicket();
+    public void printTicket(EntityPlayer player) {
+        if (player.openContainer instanceof ContainerTicketMachine container && container.isInReach(player)) {
+            container.onClientPrint();
         }
     }
 

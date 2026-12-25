@@ -72,6 +72,13 @@ public class TileTicketMachine extends TileEntityPeripheralBase
 
     protected void sendLockChange() {
         try {
+            if (worldObj.isRemote) {
+                // The server knows which machine is open
+                Computronics.packet.sendToServer(
+                        Computronics.packet.create(PacketType.TICKET_SYNC.ordinal())
+                                .writeByte((byte) (isLocked() ? 1 : 0)).writeByte((byte) selectedSlot));
+                return;
+            }
             int i = isLocked() ? 1 : 0;
             i |= isSelectionLocked() ? 1 << 1 : 0;
             i |= isPrintLocked() ? 1 << 2 : 0;
@@ -79,11 +86,7 @@ public class TileTicketMachine extends TileEntityPeripheralBase
 
             Packet packet = Computronics.packet.create(PacketType.TICKET_SYNC.ordinal()).writeTileLocation(this)
                     .writeInt(i).writeInt(selectedSlot);
-            if (worldObj.isRemote) {
-                Computronics.packet.sendToServer(packet);
-            } else {
-                Computronics.packet.sendToAllAround(packet, this, 64.0D);
-            }
+            Computronics.packet.sendToAllAround(packet, this, 64.0D);
         } catch (Exception e) {
             e.printStackTrace();
         }

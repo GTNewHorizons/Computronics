@@ -37,8 +37,7 @@ public class PrintButtonWidget extends ButtonWidget {
             return;
         }
         try {
-            Computronics.packet.sendToServer(
-                    Computronics.packet.create(PacketType.TICKET_PRINT.ordinal()).writeTileLocation(tile));
+            Computronics.packet.sendToServer(Computronics.packet.create(PacketType.TICKET_PRINT.ordinal()));
         } catch (IOException e) {
             e.printStackTrace();
         }
