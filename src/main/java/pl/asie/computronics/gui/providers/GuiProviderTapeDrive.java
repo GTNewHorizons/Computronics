@@ -37,7 +37,7 @@ public class GuiProviderTapeDrive extends GuiProviderBase {
                 public void setState(TapeDriveState.State state) {
                     try {
                         Packet packet = Computronics.packet.create(PacketType.TAPE_GUI_STATE.ordinal())
-                                .writeTileLocation(tile).writeByte((byte) state.ordinal());
+                                .writeByte((byte) state.ordinal());
                         Computronics.packet.sendToServer(packet);
                         tile.switchState(state);
                     } catch (Exception e) {

@@ -5,6 +5,7 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.ICrafting;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import cpw.mods.fml.relauncher.Side;
@@ -22,6 +23,7 @@ import pl.asie.computronics.integration.railcraft.gui.slot.SlotSecureInput;
 import pl.asie.computronics.integration.railcraft.gui.widget.LockButtonWidget;
 import pl.asie.computronics.integration.railcraft.gui.widget.PrintButtonWidget;
 import pl.asie.computronics.integration.railcraft.gui.widget.ProgressBarWidget;
+import pl.asie.computronics.integration.railcraft.gui.widget.SelectedSlotWidget;
 import pl.asie.computronics.integration.railcraft.gui.widget.SlotSelectionWidget;
 import pl.asie.computronics.integration.railcraft.tile.TileTicketMachine;
 import pl.asie.computronics.reference.Config;
@@ -84,8 +86,31 @@ public class ContainerTicketMachine extends RailcraftContainer {
     }
 
     @Override
-    public boolean canInteractWith(EntityPlayer p_75145_1_) {
-        return true;
+    public boolean canInteractWith(EntityPlayer player) {
+        return tile.getWorldObj() == player.worldObj
+                && player.getDistanceSq(tile.xCoord + 0.5, tile.yCoord + 0.5, tile.zCoord + 0.5) <= 64
+                && player.worldObj.getTileEntity(tile.xCoord, tile.yCoord, tile.zCoord) == tile;
+    }
+
+    public boolean isInReach(EntityPlayer player) {
+        return tile.getWorldObj() == player.worldObj && ForgeHooks.canInteractWith(player, this);
+    }
+
+    // The same rules as the widgets have on the client
+    public void onClientSync(boolean locked, int selectedSlot) {
+        if (maintenanceMode()) {
+            if (canLock) {
+                tile.setLocked(locked);
+            }
+        } else if (!tile.isSelectionLocked()) {
+            tile.setSelectedSlot(selectedSlot);
+        }
+    }
+
+    public void onClientPrint() {
+        if (!tile.isPrintLocked()) {
+            tile.printTicket();
+        }
     }
 
     @Override
@@ -119,6 +144,8 @@ public class ContainerTicketMachine extends RailcraftContainer {
         for (Widget widget : getElements()) {
             if (widget instanceof LockButtonWidget) {
                 ((LockButtonWidget) widget).accessible = this.maintenanceMode() && this.canLock;
+            } else if (widget instanceof SelectedSlotWidget slot) {
+                slot.maintenanceMode = this.maintenanceMode();
             }
         }
     }
@@ -153,6 +180,10 @@ public class ContainerTicketMachine extends RailcraftContainer {
         player.sendProgressBarUpdate(this, 0, this.canLock ? 1 : 0);
         player.sendProgressBarUpdate(this, 2, this.tile.getEnergyStored(ForgeDirection.UNKNOWN));
         player.sendProgressBarUpdate(this, 3, tile.getProgress());
+        // The client only guessed it, the player may have stopped sneaking since
+        player.sendProgressBarUpdate(this, 4, this.maintenanceMode() ? 1 : 0);
+        // A click that came too late is still on the client
+        tile.sendLockChange();
     }
 
     @Override
@@ -175,6 +206,12 @@ public class ContainerTicketMachine extends RailcraftContainer {
             }
             case 3: {
                 this.tile.setProgress(value);
+                break;
+            }
+            case 4: {
+                this.maintenanceMode = value == 1;
+                updateLock();
+                setTicketsAndPaperLocked(!maintenanceMode());
                 break;
             }
         }
